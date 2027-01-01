@@ -2,7 +2,7 @@
 
 The `reputemap` MCP server connects to the user's ReputeMap workspace and its
 Google Business Profile locations. Sign-in happens through OAuth the first
-time a tool runs (or with `/mcp auth reputemap`). A paid plan or the 14-day
+time a tool runs (or with `/mcp auth reputemap`). A paid plan or the 7-day
 trial is required. Setup reference: https://reputemap.com/docs/mcp
 
 ## Tools

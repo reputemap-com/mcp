@@ -1,8 +1,8 @@
 # ReputeMap MCP: Google review management for AI agents
 
 The [Model Context Protocol](https://modelcontextprotocol.io) server of
-[ReputeMap](https://reputemap.com). It gives Claude, Cursor, Cline, VS Code,
-Codex, Gemini CLI and any other MCP client your Google Business Profile
+[ReputeMap](https://reputemap.com). It gives ChatGPT, Claude, Cursor, VS Code,
+Codex, Gemini CLI, Cline and any other MCP client your Google Business Profile
 reviews: a filterable review inbox with owner replies inlined, per-location
 stats, AI reply drafts, publishing a reply you approved, and honest
 review-request emails.
@@ -12,15 +12,25 @@ review-request emails.
 > *"Publish the second draft for the Riverside review, exactly as written."*
 > *"We just finished the Hendersons' job. Send them a review request."*
 
-**You probably don't need to run anything.** The server is hosted:
+**You probably don't need to run anything.** The server is hosted, and the two
+biggest assistants have it in their directories:
+
+| Assistant | Add it here | Guide |
+|---|---|---|
+| ChatGPT | [ReputeMap in the plugin directory](https://chatgpt.com/plugins/plugin_asdk_app_6b228b19b0e0819189d3962e97f333b2) | [Google reviews in ChatGPT](https://reputemap.com/integrations/chatgpt) |
+| Claude | [ReputeMap in the connectors directory](https://claude.ai/directory/reputemap) | [Google reviews in Claude](https://reputemap.com/integrations/claude) |
+
+Open it, connect, sign in to ReputeMap and pick a workspace. No API key. Other
+clients take the address:
 
 ```
 https://api.reputemap.com/mcp          Streamable HTTP · JSON-RPC 2.0
+Sign in with OAuth 2.1, or             found from the address by the client
 Authorization: Bearer rmk_YOUR_KEY     app.reputemap.com → Settings → API keys
 ```
 
 Registry: [`com.reputemap/reputemap`](https://registry.modelcontextprotocol.io/v0/servers?search=com.reputemap)
-· included in every paid plan, from Solo ($19/month), and in the 14-day trial.
+· included in every paid plan, from Solo ($19/month), and in the 7-day trial.
 
 ## Tools
 
@@ -42,7 +52,7 @@ are the signals that make a client ask you before it runs a tool.
 
 ## Safety: what an eager agent can and can't do
 
-- **Your data only.** The key reaches exactly what your org owns: its
+- **Your data only.** A sign-in or a key reaches exactly what your org owns: its
   locations, reviews and stats. Cross-origin browser calls are refused.
 - **Drafting never publishes.** `draft_reply` stores drafts in ReputeMap. Nothing
   reaches Google until `publish_reply` is called or someone clicks Publish in the app.
@@ -67,7 +77,7 @@ are the signals that make a client ask you before it runs a tool.
 
 ## Get an API key
 
-1. Have a ReputeMap workspace on any paid plan, or on the 14-day trial (card
+1. Have a ReputeMap workspace on any paid plan, or on the 7-day trial (card
    required). [Start here](https://app.reputemap.com/register).
 2. In the app: **Settings → API keys** (owners and admins). The key starts with
    `rmk_` and is shown once.
@@ -75,7 +85,8 @@ are the signals that make a client ask you before it runs a tool.
 Then pick your client below. Each client has two ways in:
 
 - **Remote** (recommended): the client talks to `https://api.reputemap.com/mcp`
-  directly and sends the key as an `Authorization: Bearer` header.
+  directly. You sign in to ReputeMap, or the client sends the key as an
+  `Authorization: Bearer` header.
 - **Local stdio bridge**: for clients that can only start a local program. The
   client runs `npx -y @reputemap/mcp` (Node 18+) with `REPUTEMAP_API_KEY` set,
   and the bridge forwards everything to the hosted endpoint.
@@ -84,7 +95,14 @@ Then pick your client below. Each client has two ways in:
 
 ### Claude Code
 
-Remote, one command, no restart:
+Add the server, then sign in through the browser:
+
+```bash
+claude mcp add --transport http reputemap https://api.reputemap.com/mcp
+claude mcp login reputemap
+```
+
+With an API key instead:
 
 ```bash
 claude mcp add --transport http reputemap https://api.reputemap.com/mcp \
@@ -122,7 +140,9 @@ The generic [`mcp-remote`](https://www.npmjs.com/package/mcp-remote) bridge work
 
 ### Cursor
 
-Remote, in `~/.cursor/mcp.json` (all projects) or `.cursor/mcp.json` (one project):
+Called Grok Build since November 30, 2026; the setup is the same. Remote, in
+`~/.cursor/mcp.json` (all projects) or `.cursor/mcp.json` (one project). Leave
+out `headers` to sign in instead of using a key:
 
 ```json
 {
@@ -184,45 +204,40 @@ Stdio bridge instead:
 
 ### VS Code (Copilot agent mode)
 
-`.vscode/mcp.json` in the workspace. The top-level key is `servers`, not
-`mcpServers`. VS Code asks for the key once and stores it, so it stays out of the file:
-
-```json
-{
-  "inputs": [
-    { "type": "promptString", "id": "reputemap-key", "description": "ReputeMap API key (rmk_...)", "password": true }
-  ],
-  "servers": {
-    "reputemap": {
-      "type": "http",
-      "url": "https://api.reputemap.com/mcp",
-      "headers": { "Authorization": "Bearer ${input:reputemap-key}" }
-    }
-  }
-}
-```
-
-Stdio bridge instead: replace the `reputemap` entry with
-`{ "type": "stdio", "command": "npx", "args": ["-y", "@reputemap/mcp"], "env": { "REPUTEMAP_API_KEY": "${input:reputemap-key}" } }`.
-
-### Windsurf
-
-`~/.codeium/windsurf/mcp_config.json`. Note the field is `serverUrl`:
+**Chat: Open Customizations** → **MCP Servers** → **Add Server**, or put this in
+`~/.copilot/mcp-config.json`. VS Code opens the ReputeMap sign-in:
 
 ```json
 {
   "mcpServers": {
     "reputemap": {
-      "serverUrl": "https://api.reputemap.com/mcp",
-      "headers": { "Authorization": "Bearer rmk_YOUR_KEY" }
+      "type": "http",
+      "url": "https://api.reputemap.com/mcp",
+      "tools": ["*"]
     }
   }
 }
 ```
 
+The older `.vscode/mcp.json` with a top-level `servers` key stops being read in
+February 2027.
+
+### Devin Desktop (formerly Windsurf)
+
+```bash
+devin mcp add -s user reputemap https://api.reputemap.com/mcp
+devin mcp login reputemap
+```
+
 ### Codex CLI
 
-`~/.codex/config.toml`, then export `REPUTEMAP_API_KEY` in your shell:
+```bash
+codex mcp add reputemap --url https://api.reputemap.com/mcp
+codex mcp login reputemap
+```
+
+With an API key instead: `~/.codex/config.toml`, then export `REPUTEMAP_API_KEY`
+in your shell:
 
 ```toml
 [mcp_servers.reputemap]
@@ -272,8 +287,23 @@ Transport:  Streamable HTTP (JSON-RPC 2.0 over POST)
 Header:     Authorization: Bearer rmk_YOUR_KEY   (X-API-Key: rmk_YOUR_KEY also works)
 ```
 
-ChatGPT isn't supported yet: its connectors accept only OAuth, and this server
-uses an API key.
+A client that supports OAuth needs only the URL: it registers itself and opens
+the ReputeMap sign-in.
+
+### ChatGPT
+
+The ReputeMap plugin is available in ChatGPT. Open it in the
+[plugin directory](https://chatgpt.com/plugins/plugin_asdk_app_6b228b19b0e0819189d3962e97f333b2),
+select **Connect**, sign in and pick a workspace. In a new chat type
+**@ReputeMap** and ask. What you can use depends on your ChatGPT plan, role and
+region; in a company workspace an admin may have to make the plugin available
+first.
+
+### Claude (web, Desktop, mobile)
+
+Open ReputeMap in the [connectors directory](https://claude.ai/directory/reputemap),
+select **Connect**, sign in and pick a workspace. On Team and Enterprise plans
+an Owner adds the connector first.
 
 **Check the connection:** ask *"list my ReputeMap locations"*. If the ids come
 back, you're connected.
@@ -292,7 +322,7 @@ back, you're connected.
 | Symptom | Cause and fix |
 |---|---|
 | `401` invalid or missing API key | Typo, or the key was revoked. Create a new one in Settings → API keys |
-| `403` … requires an active paid plan | The workspace has no subscription. [Pick a plan](https://reputemap.com/#pricing); the 14-day trial counts |
+| `403` … requires an active paid plan | The workspace has no subscription. [Pick a plan](https://reputemap.com/pricing); the 7-day trial counts |
 | "Monthly API credit limit reached" | Credits reset on the 1st; check `get_usage` |
 | Claude Desktop shows no tools | `npx` needs Node.js 18+; fully quit and reopen the app after editing the config |
 
